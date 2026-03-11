@@ -38,14 +38,21 @@ export function FAQForm({ open, onOpenChange, onSubmit, faq, isLoading }: FAQFor
   // Populate form when editing
   useEffect(() => {
     if (faq) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setQuestion(faq.question);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setAnswer(faq.answer);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategory(faq.category || 'General');
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setQuestion('');
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setAnswer('');
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategory('General');
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [faq, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {

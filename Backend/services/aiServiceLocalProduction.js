@@ -45,62 +45,72 @@ const normalizeText = (text) => {
 };
 
 
-// Calculate similarity between two strings
+// Lightweight string similarity (Sorensen-Dice coefficient)
+const diceCoefficient = (str1, str2) => {
+    if (str1 === str2) return 1;
+    if (str1.length < 2 || str2.length < 2) return 0;
+    
+    let bigrams1 = new Map();
+    for (let i = 0; i < str1.length - 1; i++) {
+        const bigram = str1.slice(i, i + 2);
+        bigrams1.set(bigram, (bigrams1.get(bigram) || 0) + 1);
+    }
+    
+    let intersection = 0;
+    let total = str1.length - 1 + str2.length - 1;
+    
+    for (let i = 0; i < str2.length - 1; i++) {
+        const bigram = str2.slice(i, i + 2);
+        if (bigrams1.has(bigram) && bigrams1.get(bigram) > 0) {
+            intersection++;
+            bigrams1.set(bigram, bigrams1.get(bigram) - 1);
+        }
+    }
+    return (2.0 * intersection) / total;
+};
+
+// Calculate similarity between two strings using logic
 const calculateSimilarity = (str1, str2) => {
     const s1 = normalizeText(str1);
     const s2 = normalizeText(str2);
     
-    // Exact match
     if (s1 === s2) return 1;
-    
-    // Contains match
     if (s1.includes(s2) || s2.includes(s1)) return 0.95;
+
+    // Use pure Dice Coefficient for string similarity
+    const stringSimilarity = diceCoefficient(s1, s2);
     
-    // Stop words to ignore (common words that don't add meaning)
-    const stopWords = ['the', 'is', 'a', 'an', 'what', 'where', 'how', 'can', 'i', 'to', 'for', 'of', 'in', 'on', 'and', 'or', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'this', 'that', 'these', 'those', 'it', 'its', 'with', 'at', 'by', 'from', 'up', 'about', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'between', 'under', 'again', 'further', 'then', 'once', 'here', 'there', 'when', 'why', 'all', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just', 'also', 'now', 'get', 'tell', 'know', 'want', 'need', 'please', 'help'];
+    // Tokenize strings conceptually
+    const tokenize = (text) => text.split(/\s+/);
+    const tokens1 = tokenize(s1);
+    const tokens2 = tokenize(s2);
     
-    // Extract meaningful words (excluding stop words and short words)
-    const extractKeywords = (text) => {
-        return text.split(' ')
-            .filter(w => w.length > 2 && !stopWords.includes(w))
-            .map(w => w.trim());
-    };
+    // Filter out common stop words
+    const stopWords = new Set(['the', 'is', 'a', 'an', 'what', 'where', 'how', 'can', 'i', 'to', 'for', 'of', 'in', 'on', 'and', 'or', 'are', 'was', 'were', 'do', 'does', 'did', 'about', 'with', 'at', 'by', 'from']);
     
-    const keywords1 = extractKeywords(s1);
-    const keywords2 = extractKeywords(s2);
+    const meaningful1 = tokens1.filter(w => !stopWords.has(w) && w.length > 2);
+    const meaningful2 = tokens2.filter(w => !stopWords.has(w) && w.length > 2);
     
-    if (keywords1.length === 0 || keywords2.length === 0) return 0;
-    
-    console.log(`   Keywords 1: [${keywords1.join(', ')}]`);
-    console.log(`   Keywords 2: [${keywords2.join(', ')}]`);
-    
-    // Count matching keywords
+    if (meaningful1.length === 0 || meaningful2.length === 0) return stringSimilarity * 0.5;
+
     let matchCount = 0;
-    let exactMatches = 0;
-    
-    for (const w1 of keywords1) {
-        for (const w2 of keywords2) {
-            if (w1 === w2) {
-                exactMatches++;
-                matchCount++;
-                break;
-            } else if (w1.includes(w2) || w2.includes(w1)) {
-                matchCount += 0.6;
-                break;
+    for (const w1 of meaningful1) {
+        let bestWordScore = 0;
+        for (const w2 of meaningful2) {
+            const wordSimilarity = diceCoefficient(w1, w2);
+            if (wordSimilarity > bestWordScore) {
+                bestWordScore = wordSimilarity;
             }
+        }
+        if (bestWordScore > 0.80) { // Slight allowance for stemming/typos
+            matchCount += bestWordScore;
         }
     }
     
-    // Require at least 2 exact matches for good score
-    if (exactMatches < 2) {
-        console.log(`   ❌ Only ${exactMatches} exact match(es), need at least 2`);
-        return 0;
-    }
+    const score = matchCount / Math.max(meaningful1.length, 1);
+    const finalScore = (score * 0.5) + (stringSimilarity * 0.5); 
     
-    const score = matchCount / Math.min(keywords1.length, keywords2.length);
-    console.log(`   Match score: ${score.toFixed(2)} (exact: ${exactMatches})`);
-    
-    return Math.min(score, 0.9);
+    return finalScore;
 };
 
 
@@ -251,7 +261,7 @@ const handleGeminiQuery = async (userMessage) => {
             model: 'gemini-2.5-flash',
             contents: prompt,
             config: {
-                systemInstruction: "You are the official Parul University Helpdesk AI. Answer the User Question accurately based on general knowledge about Indian universities. DO NOT hallucinate. Keep it extremely concise without emojis. ALWAYS append: '\n\nFor more info, contact: +91-2668-260300 or email info@paruluniversity.ac.in'",
+                systemInstruction: "You are the official Parul University Helpdesk AI. Answer the User Question accurately based on general knowledge about Indian universities. If the user asks a completely unrelated, nonsense, or non-educational question (e.g., 'write a poem', 'what is the capital of France'), you MUST reply: 'I am a University Helpdesk bot and can only answer questions related to Parul University. How can I help you with your education today?'. DO NOT hallucinate. Keep it extremely concise without emojis. ALWAYS append at the very end: '\n\nFor more info, contact: +91-2668-260300 or email info@paruluniversity.ac.in'",
                 temperature: 0.1,
             }
         });
@@ -263,7 +273,9 @@ const handleGeminiQuery = async (userMessage) => {
             source: 'gemini_ai'
         };
     } catch (e) {
-        console.error("Gemini Error:", e);
+        console.error("====== GEMINI API ERROR EXCEPTION ======");
+        console.error(e);
+        console.error("========================================");
         return {
             response: "Sorry, I am having trouble connecting to my knowledge base right now. Please try again or contact +91-2668-260300.",
             options: [{ label: "Return to Menu", value: "MENU" }],
@@ -368,7 +380,7 @@ async function getAiResponse(message, sessionId, type = 'text') {
 
         // ===== STEP 2: CHECK STATIC FAQs (JSON) =====
         const staticMatch = checkStaticFAQs(message);
-        if (staticMatch && staticMatch.score > 0.6) {
+        if (staticMatch && staticMatch.score > 0.45) {
             console.log(`✅ Found in STATIC FAQs (score: ${staticMatch.score.toFixed(2)})`);
             
             const result = {
@@ -383,7 +395,7 @@ async function getAiResponse(message, sessionId, type = 'text') {
 
         // ===== STEP 3: CHECK DYNAMIC FAQs (MONGODB) =====
         const dynamicMatch = await checkDynamicFAQs(message);
-        if (dynamicMatch && dynamicMatch.score > 0.6) {
+        if (dynamicMatch && dynamicMatch.score > 0.45) {
             console.log(`✅ Found in DATABASE FAQs (score: ${dynamicMatch.score.toFixed(2)})`);
             
             const result = {

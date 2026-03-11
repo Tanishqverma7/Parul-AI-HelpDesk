@@ -151,6 +151,7 @@ export function AdminLogin({ open, onOpenChange, onLogin }: AdminLoginProps) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
+          <DialogTitle className="sr-only">Checking Admin Status</DialogTitle>
           <div className="flex items-center justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>

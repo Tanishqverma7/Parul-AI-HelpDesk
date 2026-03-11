@@ -30,13 +30,14 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
       : '')
   );
 
-  // Save session ID to sessionStorage
+  // gotta save the session ID so the server remembers who is talking
   useEffect(() => {
     if (typeof window !== 'undefined' && sessionIdRef.current) {
       sessionStorage.setItem('chatSessionId', sessionIdRef.current);
     }
   }, []);
 
+  // pushingnew messages into the UI array
   const addMessage = useCallback((message: ChatMessage) => {
     setMessages(prev => [...prev, message]);
     onMessage?.(message);
@@ -73,10 +74,10 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to get response');
+        throw new Error(data.error || 'Failed to get response properly'); // sometimes the api fails
       }
 
-      // Add bot response
+      // the bot response object
       const botMessage: ChatMessage = {
         id: `bot-${Date.now()}`,
         content: data.response || 'Sorry, I could not process your request.',
@@ -118,6 +119,7 @@ export function useChat(options: UseChatOptions = {}): UseChatReturn {
   };
 }
 
+// super simple random ID generator for tracking chat sessions
 function generateSessionId(): string {
   return `session_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
 }

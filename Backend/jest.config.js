@@ -10,5 +10,6 @@ module.exports = {
     'services/**/*.js',
     'models/**/*.js',
     '!node_modules/**'
-  ]
+  ],
+  setupFiles: ['<rootDir>/tests/setup.js']
 };

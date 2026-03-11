@@ -26,7 +26,6 @@
     "jsonwebtoken": "^9.0.3",
     "mongodb": "3.7",
     "mongoose": "^9.2.3",
-    "natural": "^8.1.1",
     "node-cache": "^5.1.2"
   },
   "devDependencies": {

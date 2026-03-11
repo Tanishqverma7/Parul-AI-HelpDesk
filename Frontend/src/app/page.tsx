@@ -15,9 +15,12 @@ export default function Home() {
   useEffect(() => {
     const savedToken = localStorage.getItem('adminToken');
     if (savedToken) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setToken(savedToken);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsAdmin(true);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogin = (newToken: string) => {

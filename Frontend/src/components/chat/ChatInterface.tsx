@@ -32,7 +32,7 @@ export function ChatInterface({ className }: ChatInterfaceProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when new messages arrive
+  // auto scroll to bottom when new messages arrive so the user doesn't have to
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
@@ -48,8 +48,9 @@ export function ChatInterface({ className }: ChatInterfaceProps) {
     e.preventDefault();
     if (input.trim() && !isLoading) {
       await sendMessage(input.trim());
-      setInput('');
-      // Focus input after sending
+      setInput(''); // clear input box
+      
+      // focus input after sending so they can keep typing
       setTimeout(() => {
         inputRef.current?.focus();
       }, 100);

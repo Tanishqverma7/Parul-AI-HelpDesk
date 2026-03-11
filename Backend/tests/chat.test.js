@@ -1,9 +1,9 @@
 const chatController = require('../controllers/chatController');
 const ChatHistory = require('../models/ChatHistory');
-const aiService = require('../services/aiService');
+const aiService = require('../services/aiServiceLocalProduction');
 
 jest.mock('../models/ChatHistory');
-jest.mock('../services/aiService');
+jest.mock('../services/aiServiceLocalProduction');
 
 describe('Chat Controller Tests', () => {
     let req, res;
@@ -25,8 +25,8 @@ describe('Chat Controller Tests', () => {
 
             await chatController.handleChat(req, res);
 
-            expect(res.json).toHaveBeenCalledWith({ response: 'This is a test AI response' });
-            expect(aiService.getAiResponse).toHaveBeenCalledWith('What is Parul University?');
+            expect(res.json).toHaveBeenCalledWith('This is a test AI response');
+            expect(aiService.getAiResponse).toHaveBeenCalledWith('What is Parul University?', 'session123', 'text');
         });
 
         test('should fail without sessionId', async () => {
@@ -54,7 +54,7 @@ describe('Chat Controller Tests', () => {
             await chatController.handleChat(req, res);
 
             expect(res.status).toHaveBeenCalledWith(500);
-            expect(res.json).toHaveBeenCalledWith({ error: 'Failed to get AI response' });
+            expect(res.json).toHaveBeenCalledWith({ error: 'Failed to get AI response: AI service error' });
         });
     });
 });

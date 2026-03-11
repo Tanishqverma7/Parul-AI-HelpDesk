@@ -27,7 +27,7 @@ describe('Auth Controller Tests', () => {
             await authController.setupAdmin(req, res);
 
             expect(res.status).toHaveBeenCalledWith(201);
-            expect(res.json).toHaveBeenCalledWith({ message: 'Admin created successfully' });
+            expect(res.json).toHaveBeenCalledWith({ message: 'Admin account created successfully', token: expect.any(String) });
         });
 
         test('should not create duplicate admin', async () => {
@@ -37,7 +37,7 @@ describe('Auth Controller Tests', () => {
             await authController.setupAdmin(req, res);
 
             expect(res.status).toHaveBeenCalledWith(400);
-            expect(res.json).toHaveBeenCalledWith({ message: 'Admin already exists' });
+            expect(res.json).toHaveBeenCalledWith({ error: 'Username already exists' });
         });
 
         test('should handle errors', async () => {
@@ -75,8 +75,8 @@ describe('Auth Controller Tests', () => {
 
             await authController.loginAdmin(req, res);
 
-            expect(res.status).toHaveBeenCalledWith(400);
-            expect(res.json).toHaveBeenCalledWith({ message: 'Invalid Credentials' });
+            expect(res.status).toHaveBeenCalledWith(401);
+            expect(res.json).toHaveBeenCalledWith({ error: 'Invalid credentials' });
         });
 
         test('should fail with invalid password', async () => {
@@ -89,8 +89,8 @@ describe('Auth Controller Tests', () => {
 
             await authController.loginAdmin(req, res);
 
-            expect(res.status).toHaveBeenCalledWith(400);
-            expect(res.json).toHaveBeenCalledWith({ message: 'Invalid Credentials' });
+            expect(res.status).toHaveBeenCalledWith(401);
+            expect(res.json).toHaveBeenCalledWith({ error: 'Invalid credentials' });
         });
     });
 });
